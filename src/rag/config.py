@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     embedding_dimensions: int = 1536
     llm_provider: str = "openai"
     llm_model: str = "gpt-4.1-mini"
+    chunk_size: int = Field(default=500, ge=1)
+    chunk_overlap: int = Field(default=50, ge=0)
     top_k: int = Field(default=4, ge=1)
     score_threshold: float = 0.0
     openai_api_key: Optional[str] = Field(default=None, validation_alias="OPENAI_API_KEY")

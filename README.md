@@ -38,6 +38,8 @@ tests/
 
 The current implementation includes configuration, logging, a minimal FastAPI app factory with a health endpoint, deterministic source loading for Markdown and text documents, document chunking, a provider-isolated embeddings layer, local Chroma-backed indexing with idempotent upserts, retrieval over the persisted vector index with score filtering, and prompt-driven answer generation with an explicit no-context fallback.
 
+The pipeline layer now composes ingestion and query answering end to end, so the core RAG flow can be exercised without the HTTP API.
+
 ## Current indexing flow
 
 1. Discover and load supported source files.

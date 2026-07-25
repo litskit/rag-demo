@@ -1,7 +1,10 @@
+from __future__ import annotations
+
 """Application configuration."""
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Optional
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -30,6 +33,7 @@ class Settings(BaseSettings):
     llm_model: str = "gpt-4.1-mini"
     top_k: int = Field(default=4, ge=1)
     score_threshold: float = 0.0
+    openai_api_key: Optional[str] = Field(default=None, validation_alias="OPENAI_API_KEY")
 
 
 @lru_cache(maxsize=1)

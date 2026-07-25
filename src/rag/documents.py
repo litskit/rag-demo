@@ -23,3 +23,15 @@ class DocumentChunk:
     content: str
     metadata: dict[str, str]
 
+
+@dataclass(frozen=True)
+class EmbeddedChunk:
+    """A document chunk paired with its embedding vector."""
+
+    chunk_id: str
+    source_id: str
+    content: str
+    metadata: dict[str, str]
+    vector: list[float]
+
+

@@ -36,5 +36,5 @@ tests/
 
 ## Current status
 
-The current implementation includes configuration, logging, a minimal FastAPI app factory with a health endpoint, and a deterministic source-loading layer for Markdown and text documents. Chunking, indexing, retrieval, and generation components are implemented in later milestones.
+The current implementation includes configuration, logging, a minimal FastAPI app factory with a health endpoint, deterministic source loading for Markdown and text documents, document chunking, and a provider-isolated embeddings layer. Indexing, retrieval, and generation components are implemented in later milestones.
 

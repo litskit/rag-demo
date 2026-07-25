@@ -47,4 +47,13 @@ The pipeline layer now composes ingestion and query answering end to end, so the
 3. Embed chunk content through the embedding service abstraction.
 4. Upsert embedded chunks into the local Chroma collection.
 
+## API endpoints
+
+- `GET /health` returns basic service status.
+- `POST /ingest` indexes supported files from a local path.
+- `POST /query` runs retrieval plus grounded answer generation.
+
+If provider-backed services are not configured, `POST /ingest` and `POST /query` return a `503` with a clear configuration error while `GET /health` still works.
+
+
 

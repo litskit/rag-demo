@@ -10,3 +10,12 @@ def test_healthcheck_returns_ok() -> None:
 
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+
+
+def test_query_returns_503_when_pipeline_is_not_configured() -> None:
+    client = TestClient(create_app())
+
+    response = client.post("/query", json={"question": "What is RAG?"})
+
+    assert response.status_code == 503
+

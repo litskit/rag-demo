@@ -36,7 +36,7 @@ tests/
 
 ## Current status
 
-The current implementation includes configuration, logging, a minimal FastAPI app factory with a health endpoint, deterministic source loading for Markdown and text documents, document chunking, a provider-isolated embeddings layer, local Chroma-backed indexing with idempotent upserts, and retrieval over the persisted vector index with score filtering. Generation is implemented in later milestones.
+The current implementation includes configuration, logging, a minimal FastAPI app factory with a health endpoint, deterministic source loading for Markdown and text documents, document chunking, a provider-isolated embeddings layer, local Chroma-backed indexing with idempotent upserts, retrieval over the persisted vector index with score filtering, and prompt-driven answer generation with an explicit no-context fallback.
 
 ## Current indexing flow
 

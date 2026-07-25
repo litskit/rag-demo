@@ -46,4 +46,14 @@ class RetrievedChunk:
     metadata: dict[str, str]
 
 
+@dataclass(frozen=True)
+class GeneratedAnswer:
+    """An answer produced from retrieved context."""
+
+    answer: str
+    citations: list[str]
+    used_context: bool
+
+
+
 

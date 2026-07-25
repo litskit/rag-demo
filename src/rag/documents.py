@@ -12,3 +12,14 @@ class SourceDocument:
     path: Path
     content: str
     metadata: dict[str, str]
+
+
+@dataclass(frozen=True)
+class DocumentChunk:
+    """A chunk derived from a source document."""
+
+    chunk_id: str
+    source_id: str
+    content: str
+    metadata: dict[str, str]
+

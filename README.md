@@ -36,5 +36,13 @@ tests/
 
 ## Current status
 
-The current implementation includes configuration, logging, a minimal FastAPI app factory with a health endpoint, deterministic source loading for Markdown and text documents, document chunking, and a provider-isolated embeddings layer. Indexing, retrieval, and generation components are implemented in later milestones.
+The current implementation includes configuration, logging, a minimal FastAPI app factory with a health endpoint, deterministic source loading for Markdown and text documents, document chunking, a provider-isolated embeddings layer, and local Chroma-backed indexing with idempotent upserts. Retrieval and generation components are implemented in later milestones.
+
+## Current indexing flow
+
+1. Discover and load supported source files.
+2. Chunk each source document with stable chunk IDs.
+3. Embed chunk content through the embedding service abstraction.
+4. Upsert embedded chunks into the local Chroma collection.
+
 

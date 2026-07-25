@@ -42,6 +42,7 @@ def test_build_user_prompt_includes_query_and_context() -> None:
     assert "What is RAG?" in prompt
     assert "guide.md" in prompt
     assert "notes.txt" in prompt
+    assert "<chunk" in prompt
 
 
 def test_extract_citations_returns_unique_source_paths() -> None:
@@ -70,3 +71,32 @@ def test_answer_returns_fallback_without_context() -> None:
     assert answer.citations == []
     assert answer.used_context is False
     assert provider.calls == 0
+
+
+def test_build_user_prompt_limits_context_size() -> None:
+    chunks = [
+        RetrievedChunk(
+            chunk_id="guide.md#chunk-0",
+            source_id="guide.md",
+            content="x" * 500,
+            score=0.9,
+            metadata={"source_path": "guide.md"},
+        ),
+        RetrievedChunk(
+            chunk_id="notes.txt#chunk-0",
+            source_id="notes.txt",
+            content="y" * 500,
+            score=0.8,
+            metadata={"source_path": "notes.txt"},
+        ),
+    ]
+
+    prompt = build_user_prompt(
+        query="What is RAG?",
+        chunks=chunks,
+        max_context_chars=350,
+        max_chunk_chars=200,
+    )
+
+    assert prompt.count("<chunk") == 1
+    assert len(prompt) < 1000

@@ -68,16 +68,33 @@ pytest
 
 ## Current status
 
-The current implementation includes configuration, logging, a minimal FastAPI app factory with a health endpoint, deterministic source loading for Markdown and text documents, document chunking, a provider-isolated embeddings layer, local Chroma-backed indexing with idempotent upserts, retrieval over the persisted vector index with score filtering, and prompt-driven answer generation with an explicit no-context fallback.
+The current implementation includes configuration, logging, a minimal FastAPI app factory with a health endpoint, normalized source loading for Markdown and text documents, structure-aware document chunking, a provider-isolated embeddings layer with batching and caching, local Chroma-backed indexing with idempotent upserts, retrieval with lexical-aware reranking and source diversity limits, and prompt-driven answer generation with explicit context budgeting and a no-context fallback.
 
 The pipeline layer now composes ingestion and query answering end to end, so the core RAG flow can be exercised without the HTTP API.
 
 ## Current indexing flow
 
 1. Discover and load supported source files.
-2. Chunk each source document with stable chunk IDs.
-3. Embed chunk content through the embedding service abstraction.
-4. Upsert embedded chunks into the local Chroma collection.
+2. Normalize source text and preserve stable source metadata.
+3. Chunk each source document with heading-aware boundaries and stable chunk IDs.
+4. Embed chunk content through the embedding service abstraction.
+5. Upsert embedded chunks into the local Chroma collection.
+
+## Query-time quality controls
+
+- Query text is normalized before embedding and prompt construction.
+- Embeddings are normalized to unit vectors, cached by normalized text, and sent in batches.
+- Retrieval uses vector similarity plus a lexical overlap signal to reduce false positives from embedding drift.
+- Retrieved context is capped by both total prompt budget and per-chunk budget before generation.
+- Results are diversified with a per-source chunk cap so one document does not dominate the answer context.
+
+## Recommended tuning
+
+- Raise `RAG_CHUNK_SIZE` only when documents are dense and internally coherent; otherwise retrieval precision usually degrades.
+- Increase `RAG_RETRIEVAL_CANDIDATE_MULTIPLIER` when you want the lexical reranker to inspect more neighbors.
+- Lower `RAG_RETRIEVAL_MAX_CHUNKS_PER_SOURCE` when answers overfit one file.
+- Lower `RAG_PROMPT_MAX_CONTEXT_CHARS` if generation latency matters more than recall.
+- Increase `RAG_EMBEDDING_BATCH_SIZE` only if the embedding provider and network path can tolerate larger requests.
 
 ## API endpoints
 

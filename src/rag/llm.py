@@ -50,17 +50,25 @@ class LLMService:
     """Application-facing generation service."""
 
     provider: LLMProvider
+    max_context_chars: int = 4000
+    max_chunk_chars: int = 1200
 
     def answer(self, query: str, chunks: list[RetrievedChunk]) -> GeneratedAnswer:
-        if not chunks:
+        normalized_query = " ".join(query.split())
+        if not normalized_query or not chunks:
             return GeneratedAnswer(answer=NO_CONTEXT_FALLBACK, citations=[], used_context=False)
 
         answer = self.provider.generate(
             system_prompt=SYSTEM_PROMPT,
-            user_prompt=build_user_prompt(query=query, chunks=chunks),
+            user_prompt=build_user_prompt(
+                query=normalized_query,
+                chunks=chunks,
+                max_context_chars=self.max_context_chars,
+                max_chunk_chars=self.max_chunk_chars,
+            ),
         )
         return GeneratedAnswer(
-            answer=answer,
+            answer=answer.strip(),
             citations=extract_citations(chunks),
             used_context=True,
         )
@@ -83,5 +91,7 @@ def build_llm_service(
         provider=OpenAILLMProvider(
             api_key=resolved_settings.openai_api_key,
             model=resolved_settings.llm_model,
-        )
+        ),
+        max_context_chars=resolved_settings.prompt_max_context_chars,
+        max_chunk_chars=resolved_settings.prompt_max_chunk_chars,
     )

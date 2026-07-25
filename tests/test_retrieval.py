@@ -57,3 +57,52 @@ def test_retrieve_applies_score_threshold(tmp_path: Path) -> None:
     results = retrieval_service.retrieve("alpha question", top_k=2, score_threshold=1.1)
 
     assert results == []
+
+
+@dataclass
+class FakeVectorStore:
+    payload: dict
+
+    def query(self, query_vector: list[float], top_k: int) -> dict:
+        return self.payload
+
+
+def test_retrieve_uses_lexical_signal_to_promote_relevant_chunk() -> None:
+    payload = {
+        "ids": [["a", "b"]],
+        "documents": [["totally unrelated words", "retrieval improves answer grounding"]],
+        "metadatas": [[{"source_path": "a.md"}, {"source_path": "b.md"}]],
+        "distances": [[0.05, 0.15]],
+    }
+    retrieval_service = RetrievalService(
+        embedding_service=EmbeddingService(provider=FakeEmbeddingProvider()),
+        vector_store=FakeVectorStore(payload=payload),
+        settings=Settings(top_k=2, retrieval_candidate_multiplier=2, retrieval_max_chunks_per_source=2),
+    )
+
+    results = retrieval_service.retrieve("how does retrieval improve grounding", top_k=1)
+
+    assert results[0].chunk_id == "b"
+    assert float(results[0].metadata["lexical_score"]) > 0.0
+
+
+def test_retrieve_limits_chunks_per_source() -> None:
+    payload = {
+        "ids": [["a1", "a2", "b1"]],
+        "documents": [["retrieval text", "retrieval more", "retrieval other source"]],
+        "metadatas": [[
+            {"source_path": "a.md"},
+            {"source_path": "a.md"},
+            {"source_path": "b.md"},
+        ]],
+        "distances": [[0.01, 0.02, 0.03]],
+    }
+    retrieval_service = RetrievalService(
+        embedding_service=EmbeddingService(provider=FakeEmbeddingProvider()),
+        vector_store=FakeVectorStore(payload=payload),
+        settings=Settings(top_k=3, retrieval_candidate_multiplier=2, retrieval_max_chunks_per_source=1),
+    )
+
+    results = retrieval_service.retrieve("retrieval", top_k=3)
+
+    assert [result.chunk_id for result in results] == ["a1", "b1"]

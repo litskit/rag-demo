@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from hashlib import sha1
 from pathlib import Path
 from typing import Iterable
 
@@ -34,12 +35,14 @@ def load_document(path: Path, root: Path | None = None) -> SourceDocument:
     relative_path = path.resolve().relative_to(resolved_root)
 
     try:
-        content = path.read_text(encoding="utf-8")
+        raw_content = path.read_text(encoding="utf-8")
         had_decode_replacement = "false"
     except UnicodeDecodeError:
         LOGGER.warning("UTF-8 decode failed for %s, replacing invalid characters", path)
-        content = path.read_text(encoding="utf-8", errors="replace")
+        raw_content = path.read_text(encoding="utf-8", errors="replace")
         had_decode_replacement = "true"
+
+    content = _normalize_content(raw_content)
 
     metadata = {
         "source_path": relative_path.as_posix(),
@@ -48,6 +51,7 @@ def load_document(path: Path, root: Path | None = None) -> SourceDocument:
         "character_count": str(len(content)),
         "line_count": str(len(content.splitlines())),
         "decode_replacement": had_decode_replacement,
+        "content_sha1": sha1(content.encode("utf-8")).hexdigest(),
     }
     return SourceDocument(
         source_id=relative_path.as_posix(),
@@ -67,3 +71,19 @@ def load_documents(root: Path, extensions: Iterable[str] | None = None) -> list[
         except OSError as error:
             LOGGER.warning("Skipping unreadable file %s: %s", path, error)
     return documents
+
+
+def _normalize_content(content: str) -> str:
+    normalized = content.replace("\r\n", "\n").replace("\r", "\n")
+    lines = [line.rstrip() for line in normalized.split("\n")]
+
+    collapsed_lines: list[str] = []
+    previous_blank = False
+    for line in lines:
+        is_blank = line == ""
+        if is_blank and previous_blank:
+            continue
+        collapsed_lines.append(line)
+        previous_blank = is_blank
+
+    return "\n".join(collapsed_lines).strip()

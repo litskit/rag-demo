@@ -29,12 +29,17 @@ class Settings(BaseSettings):
     embedding_provider: str = "openai"
     embedding_model: str = "text-embedding-3-small"
     embedding_dimensions: int = 1536
+    embedding_batch_size: int = Field(default=32, ge=1)
     llm_provider: str = "openai"
     llm_model: str = "gpt-4.1-mini"
     chunk_size: int = Field(default=500, ge=1)
     chunk_overlap: int = Field(default=50, ge=0)
     top_k: int = Field(default=4, ge=1)
     score_threshold: float = 0.0
+    retrieval_candidate_multiplier: int = Field(default=3, ge=1)
+    retrieval_max_chunks_per_source: int = Field(default=2, ge=1)
+    prompt_max_context_chars: int = Field(default=4000, ge=256)
+    prompt_max_chunk_chars: int = Field(default=1200, ge=128)
     openai_api_key: Optional[str] = Field(default=None, validation_alias="OPENAI_API_KEY")
 
 

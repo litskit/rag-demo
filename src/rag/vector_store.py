@@ -45,7 +45,11 @@ class ChromaVectorStore:
         return self._collection.get(ids=ids)
 
     def query(self, query_vector: list[float], top_k: int) -> dict:
-        return self._collection.query(query_embeddings=[query_vector], n_results=top_k)
+        return self._collection.query(
+            query_embeddings=[query_vector],
+            n_results=top_k,
+            include=["documents", "metadatas", "distances"],
+        )
 
 
 def build_vector_store(settings: Settings | None = None) -> ChromaVectorStore:

@@ -35,3 +35,15 @@ class EmbeddedChunk:
     vector: list[float]
 
 
+@dataclass(frozen=True)
+class RetrievedChunk:
+    """A chunk returned from similarity search."""
+
+    chunk_id: str
+    source_id: str
+    content: str
+    score: float
+    metadata: dict[str, str]
+
+
+

@@ -3,7 +3,7 @@ from pathlib import Path
 
 from rag.chunking import ChunkingConfig, chunk_document
 from rag.config import Settings
-from rag.documents import SourceDocument
+from rag.documents import DocumentChunk, SourceDocument
 from rag.embeddings import EmbeddingService
 from rag.indexing import IndexingService
 from rag.vector_store import ChromaVectorStore
@@ -77,3 +77,35 @@ def test_upsert_replaces_existing_document_content(tmp_path: Path) -> None:
 
     stored = store.get(ids=[replacement_chunk.chunk_id])
     assert stored["documents"][0] == "updated content"
+
+
+def test_index_chunks_removes_stale_chunks_for_reindexed_source(tmp_path: Path) -> None:
+    settings = Settings(chroma_dir=tmp_path / "chroma", collection_name="test-stale")
+    service = IndexingService(
+        embedding_service=EmbeddingService(provider=FakeEmbeddingProvider()),
+        vector_store=ChromaVectorStore(settings=settings),
+    )
+    original_chunks = [
+        DocumentChunk(
+            chunk_id=f"guide.md#chunk-{i}",
+            source_id="guide.md",
+            content=f"original content {i}",
+            metadata={"source_path": "guide.md"},
+        )
+        for i in range(3)
+    ]
+    service.index_chunks(original_chunks)
+    assert service.vector_store.count() == 3
+
+    # Re-index the same source with fewer chunks (document shrank).
+    reduced_chunks = [
+        DocumentChunk(
+            chunk_id="guide.md#chunk-0",
+            source_id="guide.md",
+            content="updated content 0",
+            metadata={"source_path": "guide.md"},
+        )
+    ]
+    service.index_chunks(reduced_chunks)
+
+    assert service.vector_store.count() == 1

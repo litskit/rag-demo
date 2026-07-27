@@ -51,6 +51,17 @@ class ChromaVectorStore:
             include=["documents", "metadatas", "distances"],
         )
 
+    def get_ids_for_source(self, source_id: str) -> list[str]:
+        """Return all chunk IDs currently stored for the given source."""
+        result = self._collection.get(where={"source_path": source_id})
+        return result.get("ids", [])
+
+    def delete(self, ids: list[str]) -> None:
+        """Delete chunks by ID."""
+        if not ids:
+            return
+        self._collection.delete(ids=ids)
+
 
 def build_vector_store(settings: Settings | None = None) -> ChromaVectorStore:
     return ChromaVectorStore(settings=settings or get_settings())

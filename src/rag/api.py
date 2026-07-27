@@ -1,9 +1,12 @@
 """FastAPI application entrypoint."""
 
+import logging
 from functools import lru_cache
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
+
+LOGGER = logging.getLogger(__name__)
 
 from .config import get_settings
 from .embeddings import build_embedding_service
@@ -46,8 +49,18 @@ def create_app() -> FastAPI:
     def get_pipeline() -> RAGPipeline:
         try:
             return _build_pipeline()
-        except Exception as error:  # pragma: no cover - exercised via API tests
-            raise HTTPException(status_code=503, detail=str(error)) from error
+        except ValueError as error:
+            LOGGER.error("Pipeline configuration error: %s", error)
+            raise HTTPException(
+                status_code=503,
+                detail="Service not configured. Check provider API key and settings.",
+            ) from error
+        except Exception as error:  # pragma: no cover
+            LOGGER.error("Unexpected error building pipeline: %s", error)
+            raise HTTPException(
+                status_code=503,
+                detail="Service temporarily unavailable.",
+            ) from error
 
     @app.get("/health")
     def healthcheck() -> dict[str, str]:
@@ -58,7 +71,15 @@ def create_app() -> FastAPI:
         request: IngestRequest,
         pipeline: RAGPipeline = Depends(get_pipeline),
     ) -> IngestResponse:
-        result = pipeline.ingest_path(Path(request.path))
+        try:
+            result = pipeline.ingest_path(Path(request.path))
+        except FileNotFoundError:
+            raise HTTPException(status_code=400, detail="Ingest path not found.")
+        except PermissionError:
+            raise HTTPException(status_code=400, detail="Ingest path is not accessible.")
+        except Exception as error:
+            LOGGER.error("Ingestion error for path %s: %s", request.path, error)
+            raise HTTPException(status_code=500, detail="Ingestion failed.") from error
         return IngestResponse(
             document_count=result.document_count,
             chunk_count=result.chunk_count,
@@ -69,7 +90,11 @@ def create_app() -> FastAPI:
         request: QueryRequest,
         pipeline: RAGPipeline = Depends(get_pipeline),
     ) -> QueryResponse:
-        answer = pipeline.answer(request.question)
+        try:
+            answer = pipeline.answer(request.question)
+        except Exception as error:
+            LOGGER.error("Query error: %s", error)
+            raise HTTPException(status_code=500, detail="Query failed.") from error
         return QueryResponse(
             answer=answer.answer,
             citations=answer.citations,
